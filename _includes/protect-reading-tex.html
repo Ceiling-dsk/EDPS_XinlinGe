@@ -1,0 +1,128 @@
+{%- comment -%}
+Pass Markdown straight through except for paired math delimiters outside code.
+Protect each formula in a raw HTML span and let the site's original Kramdown
+converter handle the surrounding prose, links, headings, lists and footnotes.
+{%- endcomment -%}
+{%- assign chars = source | split: '' -%}
+{%- assign length = chars.size -%}
+{%- assign output_start = 0 -%}
+{%- assign resume_at = 0 -%}
+{%- assign close = '' -%}
+{%- assign fence = '' -%}
+{%- assign code_ticks = 0 -%}
+{%- assign tick_run = 0 -%}
+{%- assign html_close = '' -%}
+{%- assign digits = '0123456789' -%}
+{%- for char in chars -%}
+  {%- assign pos = forloop.index0 -%}
+  {%- if pos < resume_at -%}{%- continue -%}{%- endif -%}
+  {%- assign prev_pos = pos | minus: 1 -%}
+  {%- assign next_pos = pos | plus: 1 -%}
+  {%- assign prev = chars[prev_pos] -%}
+  {%- assign next = chars[next_pos] -%}
+  {%- assign pair = char | append: next -%}
+  {%- if close != '' -%}
+    {%- assign explicit_start = false -%}
+    {%- if pair == '\(' or pair == '\[' -%}{%- assign explicit_start = true -%}{%- endif -%}
+    {%- if char == newline and next == newline and display == 'inline' -%}
+      {%- assign close = '' -%}
+    {%- elsif close == '$' and pair == '$$' -%}
+      {%- assign opening = pos -%}{%- assign close = '$$' -%}{%- assign display = 'block' -%}
+      {%- assign tex_start = pos | plus: 2 -%}{%- assign resume_at = tex_start -%}
+    {%- elsif close == '$' and explicit_start -%}
+      {%- assign opening = pos -%}
+      {%- if pair == '\(' -%}{%- assign close = '\)' -%}{%- assign display = 'inline' -%}
+      {%- else -%}{%- assign close = '\]' -%}{%- assign display = 'block' -%}{%- endif -%}
+      {%- assign tex_start = pos | plus: 2 -%}{%- assign resume_at = tex_start -%}
+    {%- elsif pair == close or char == close -%}
+      {%- if close == '$' -%}
+        {%- assign left = prev | strip -%}
+        {%- if left == empty -%}
+          {%- assign right = next | strip -%}
+          {%- if next and right != empty -%}
+            {%- assign opening = pos -%}{%- assign tex_start = next_pos -%}
+          {%- endif -%}
+          {%- continue -%}
+        {%- endif -%}
+        {%- if next and digits contains next -%}{%- continue -%}{%- endif -%}
+      {%- endif -%}
+      {%- assign gap = opening | minus: output_start -%}
+      {%- assign tex_length = pos | minus: tex_start -%}
+      {{- source | slice: output_start, gap -}}
+      <span class="reading-math" data-display="{{ display }}" markdown="0">{{ source | slice: tex_start, tex_length | escape }}</span>
+      {%- assign resume_at = pos | plus: close.size -%}
+      {%- assign output_start = resume_at -%}
+      {%- assign close = '' -%}
+    {%- elsif char == '\' -%}
+      {%- assign resume_at = pos | plus: 2 -%}
+    {%- endif -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- if html_close != '' -%}
+    {%- assign end_tag = source | slice: pos, html_close.size | downcase -%}
+    {%- if end_tag == html_close -%}{%- assign resume_at = pos | plus: html_close.size -%}{%- assign html_close = '' -%}{%- endif -%}
+    {%- continue -%}
+  {%- endif -%}
+  {%- if pos == 0 or prev == newline -%}
+    {%- assign tail = source | slice: pos, length -%}
+    {%- assign line = tail | split: newline | first | default: '' -%}
+    {%- assign trimmed = line | lstrip -%}
+    {%- assign first_three = trimmed | slice: 0, 3 -%}
+    {%- assign first_four = line | slice: 0, 4 -%}
+    {%- assign is_fence = false -%}
+    {%- if first_three == '```' or first_three == '~~~' -%}
+      {%- assign symbol = first_three | slice: 0 -%}
+      {%- assign fence_chars = trimmed | split: '' -%}
+      {%- assign count = 0 -%}
+      {%- for unit in fence_chars -%}{%- unless unit == symbol -%}{%- break -%}{%- endunless -%}{%- assign count = count | plus: 1 -%}{%- endfor -%}
+      {%- if fence == '' -%}
+        {%- assign fence = symbol -%}{%- assign fence_size = count -%}{%- assign is_fence = true -%}
+      {%- elsif fence == symbol and count >= fence_size -%}
+        {%- assign suffix = trimmed | slice: count, length | strip -%}
+        {%- if suffix == empty -%}{%- assign fence = '' -%}{%- assign is_fence = true -%}{%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+    {%- if is_fence or fence != '' or first_four == '    ' or char == '	' -%}
+      {%- assign resume_at = pos | plus: line.size | plus: 1 -%}{%- continue -%}
+    {%- endif -%}
+    {%- if trimmed == empty -%}{%- assign code_ticks = 0 -%}{%- endif -%}
+  {%- endif -%}
+  {%- if char == '`' -%}{%- assign tick_run = tick_run | plus: 1 -%}{%- continue -%}{%- endif -%}
+  {%- if tick_run > 0 -%}
+    {%- if code_ticks == 0 -%}{%- assign code_ticks = tick_run -%}
+    {%- elsif code_ticks == tick_run -%}{%- assign code_ticks = 0 -%}{%- endif -%}
+    {%- assign tick_run = 0 -%}
+  {%- endif -%}
+  {%- if code_ticks > 0 -%}{%- continue -%}{%- endif -%}
+  {%- if char == '<' -%}
+    {%- assign tag_tail = source | slice: pos, 22 | downcase -%}
+    {%- assign tags = 'pre,code,script,style,textarea,math' | split: ',' -%}
+    {%- for tag in tags -%}
+      {%- assign open_tag = '<' | append: tag -%}
+      {%- assign start_tag = tag_tail | slice: 0, open_tag.size -%}
+      {%- assign boundary = tag_tail | slice: open_tag.size, 1 -%}
+      {%- if start_tag == open_tag -%}
+        {%- assign clean_boundary = boundary | strip -%}
+        {%- if boundary == '>' or clean_boundary == empty -%}{%- assign html_close = '</' | append: tag | append: '>' -%}{%- break -%}{%- endif -%}
+      {%- endif -%}
+    {%- endfor -%}
+    {%- if html_close != '' -%}{%- continue -%}{%- endif -%}
+  {%- endif -%}
+  {%- assign display = 'inline' -%}
+  {%- assign delimiter_size = 2 -%}
+  {%- if pair == '$$' -%}{%- assign close = '$$' -%}{%- assign display = 'block' -%}
+  {%- elsif pair == '\[' -%}{%- assign close = '\]' -%}{%- assign display = 'block' -%}
+  {%- elsif pair == '\(' -%}{%- assign close = '\)' -%}
+  {%- elsif char == '$' and next -%}
+    {%- assign right = next | strip -%}
+    {%- if right != empty -%}{%- assign close = '$' -%}{%- assign delimiter_size = 1 -%}{%- endif -%}
+  {%- elsif char == '\' -%}
+    {%- assign resume_at = pos | plus: 2 -%}
+  {%- endif -%}
+  {%- if close != '' -%}
+    {%- assign opening = pos -%}
+    {%- assign tex_start = pos | plus: delimiter_size -%}
+    {%- assign resume_at = tex_start -%}
+  {%- endif -%}
+{%- endfor -%}
+{{- source | slice: output_start, length -}}

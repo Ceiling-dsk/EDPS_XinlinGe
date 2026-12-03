@@ -1,0 +1,38 @@
+{%- comment -%}
+GitHub Pages converts a note to HTML before rendering its layout. Read the note at
+build time so TeX is protected before that Markdown pass can remove backslashes.
+Plain notes keep their original, already-rendered HTML. The writer uses ASCII
+filenames, as required by Jekyll's include_relative tag.
+{%- endcomment -%}
+{%- assign file = page.path | split: '/' | last -%}
+{%- assign escaped_file = file | cgi_escape -%}
+{%- assign has_tex = false -%}
+{%- assign known_source = false -%}
+{%- if file == escaped_file and file != empty -%}
+  {%- unless file contains '..' -%}
+    {%- assign known_source = true -%}
+    {%- capture document_text -%}{% include_relative {{ file }} %}{%- endcapture -%}
+    {%- if document_text contains '$' or document_text contains '\(' or document_text contains '\[' -%}
+      {% capture newline %}
+{% endcapture %}
+      {%- assign lines = document_text | split: newline -%}
+      {%- assign body_started = false -%}
+      {%- capture source -%}
+        {%- for line in lines offset:1 -%}
+          {%- if body_started -%}{{ line }}{{ newline }}
+          {%- else -%}
+            {%- assign marker = line | strip -%}
+            {%- if marker == '---' or marker == '...' -%}{%- assign body_started = true -%}{%- endif -%}
+          {%- endif -%}
+        {%- endfor -%}
+      {%- endcapture -%}
+      {%- if source contains '$' or source contains '\(' or source contains '\[' -%}
+        {%- capture protected_source -%}{% include protect-reading-tex.html %}{%- endcapture -%}
+        {%- if protected_source != source -%}{%- assign has_tex = true -%}{%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endunless -%}
+{%- endif -%}
+<div class="blog-prose" lang="{{ page.language | escape }}"{% unless known_source %} data-kramdown-delimiters{% endunless %}>
+{%- if has_tex -%}{{ protected_source | markdownify }}{%- else -%}{{ content }}{%- endif -%}
+</div>

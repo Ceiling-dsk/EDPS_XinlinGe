@@ -1,0 +1,37 @@
+{%- assign value = page.pdf_url | default: '' | strip -%}
+{%- assign lower = value | downcase -%}
+{%- assign https = lower | slice: 0, 8 -%}
+{%- assign http = lower | slice: 0, 7 -%}
+{%- assign compact = value | split: ' ' | join: '' -%}
+{%- unless value contains '\' -%}
+  {%- if compact == value and value != empty -%}
+    {%- if https == 'https://' or http == 'http://' -%}
+      {%- if https == 'https://' -%}{%- assign offset = 8 -%}{%- else -%}{%- assign offset = 7 -%}{%- endif -%}
+      {%- assign rest = value | slice: offset, value.size -%}
+      {%- assign first = rest | slice: 0, 1 -%}
+      {%- assign host = rest | split: '/' | first | split: '?' | first | split: '#' | first -%}
+      {%- if host and host != empty and first != '/' and first != '?' and first != '#' -%}
+        {%- unless host contains '@' -%}{{ value }}{%- endunless -%}
+      {%- endif -%}
+    {%- else -%}
+      {%- assign first = value | slice: 0, 1 -%}
+      {%- if first != '/' -%}{%- assign value = value | prepend: '/' -%}{%- endif -%}
+      {%- assign papers = value | slice: 0, 15 -%}
+      {%- assign pdfs = value | slice: 0, 13 -%}
+      {%- assign extension = value | slice: -4, 4 | downcase -%}
+      {%- if papers == '/assets/papers/' or pdfs == '/assets/pdfs/' -%}
+        {%- if extension == '.pdf' -%}
+          {%- assign valid = true -%}
+          {%- assign segments = value | remove_first: '/' | split: '/' -%}
+          {%- for segment in segments -%}
+            {%- assign encoded = segment | cgi_escape -%}
+            {%- if segment != encoded or segment == empty or segment == '.' or segment == '..' -%}
+              {%- assign valid = false -%}{%- break -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if valid -%}{{ value | relative_url }}{%- endif -%}
+        {%- endif -%}
+      {%- endif -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endunless -%}

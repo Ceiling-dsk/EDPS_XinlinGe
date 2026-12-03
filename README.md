@@ -6,6 +6,10 @@
 
 在博客首页点击 **Writing desk**，用自己的账号登录后可以边读 PDF 边写笔记。也可以直接在 GitHub 添加 Markdown 文件。[打开私有写作台](https://xinlin-private-worklog.trail-lab-5383.chatgpt.site/writing/)
 
+在正文中可以用 `\(L_{D_c}\)` 或 `$L_{D_c}$` 写行内公式，用 `\[...\]` 或 `$$...$$` 写独立一行的公式。反引号里的公式示例会保留为代码。
+
+要让读者直接看论文，在发布前预览里选择公开已上传的 PDF，或填写已有的公开 PDF 直链。发布后，访客可以点击文章中的 **Open PDF**。仅上传到草稿时，附件保存在私有写作台。手动编辑 Markdown 时，`paper_url` 可保留 DOI，`pdf_url` 单独填写 HTTPS 的 PDF 直链。
+
 1. 打开仓库的 `_notes` 文件夹，复制一篇示例的内容。点击 **Add file → Create new file**，输入简短、固定的文件名，例如 `lak-learning-feedback.md`。它的公开链接会以 `/blog/lak-learning-feedback/` 结尾。[查看 Markdown 示例](_notes/codeaid.md)
 2. 在开头的两行 `---` 之间填写笔记标题、摘要、笔记发表日期（`YYYY-MM-DD`）、发表来源（`venue`）、来源类型（`venue_type`）、论文年份、论文原题、作者及原文链接。来源名称可以填写会议、期刊、预印本平台或其他出处，类型分别写 `conference`、`journal`、`preprint` 或 `other`。主题标签可写作 `tags: ["AI tutors", "自我调节学习"]`，还没决定标签时可留作 `tags: []`。早期阅读笔记可以先留空发表来源、年份或论文链接。自己的笔记填写 `sample: false`，中文笔记保留 `language: "zh-CN"`。在第二行 `---` 下写正文，用 `##` 开始一个小节。
 3. 选择 **Commit changes**，提交或合并到 `main`。GitHub Pages 会更新文章独立页面、来源与主题标签筛选，以及首页最近两篇笔记。可以在仓库的 **Actions → pages build and deployment** 查看发布进度。
