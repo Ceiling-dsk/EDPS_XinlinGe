@@ -10,8 +10,13 @@
   <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
   <link rel="stylesheet" href="{{ '/assets/blog.css' | relative_url }}">
   {% unless page.blog_index %}
+  {%- capture pdf_url -%}{% include reading-pdf-url.html %}{%- endcapture -%}
   <link rel="stylesheet" href="{{ '/assets/math/reading.css' | relative_url }}">
   <script defer src="{{ '/assets/math/reading.js' | relative_url }}" data-katex="{{ '/assets/math/katex-0.19.1.min.js' | relative_url }}"></script>
+  {% if pdf_url != empty %}
+  <link rel="stylesheet" href="{{ '/assets/paper-preview/preview.css' | relative_url }}">
+  <script type="module" src="{{ '/assets/paper-preview/preview.js' | relative_url }}"></script>
+  {% endif %}
   {% endunless %}
   <script defer src="{{ '/assets/visits.js' | relative_url }}"></script>
   {% if page.blog_index %}<script src="{{ '/assets/blog.js' | relative_url }}" defer></script>{% endif %}
@@ -37,16 +42,16 @@
 {% assign paper_title = page.paper_title | default: '' | strip %}
 {% assign paper_url = page.paper_url | default: '' | strip %}
 {% assign authors = page.paper_authors | default: '' | strip %}
-{% capture pdf_url %}{% include reading-pdf-url.html %}{% endcapture %}
 {% assign has_source = false %}
-{% if venue != empty or year != empty or paper_title != empty or paper_url != empty or authors != empty or pdf_url != empty %}{% assign has_source = true %}{% endif %}
+{% if venue != empty or year != empty or paper_title != empty or paper_url != empty or authors != empty %}{% assign has_source = true %}{% endif %}
 <article class="blog-page blog-article">
   <p class="blog-back"><a href="{{ '/blog/' | relative_url }}">All reading notes</a></p>
-  <header class="blog-article-heading">
+  <header class="blog-article-heading{% if pdf_url != empty %} blog-article-with-preview{% endif %}">
     <p class="blog-publication">{% if venue != empty or year != empty %}{{ venue | escape }} {{ year | escape }} <span>·</span>{% endif %}
       {% if page.sample %}Sample guide{% else %}Reading note{% endif %}
       <span>·</span> <time datetime="{{ page.date | date: '%Y-%m-%d' }}">{{ page.date | date: '%b %-d, %Y' }}</time></p>
     <h1 lang="{{ page.language | escape }}">{{ page.title | escape }}</h1>
+    {% if pdf_url != empty %}{% include paper-preview.html %}{% endif %}
     <p class="blog-standfirst" lang="{{ page.language | escape }}">{{ page.summary | escape }}</p>
     {% if page.tags and page.tags != empty %}
       <ul class="blog-topics" aria-label="Topic tags">
@@ -66,7 +71,6 @@
       {% if venue != empty or year != empty %}
       <p>{% if venue != empty %}<a href="{{ '/blog/' | relative_url }}?tag={{ venue | cgi_escape | escape }}">{{ venue | escape }}</a>{% endif %} {{ year | escape }}{% if venue_type != empty %} · {{ venue_type | capitalize | escape }}{% endif %}</p>
       {% endif %}
-      {% if pdf_url != empty %}<a class="paper-pdf-link" href="{{ pdf_url | escape }}" target="_blank" rel="noopener noreferrer" aria-label="Open PDF in a new tab">Open PDF</a>{% endif %}
     </aside>
     {% endif %}
     {% include reading-prose.html %}

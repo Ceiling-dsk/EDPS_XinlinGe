@@ -1,17 +1,3 @@
-.blog-source .paper-pdf-link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 2.5rem;
-  margin-top: 1rem;
-  padding: .3rem 1rem;
-  border: 1px solid var(--blog-green, #205641);
-  border-radius: .3rem;
-  color: var(--blog-green, #205641);
-  font-size: .9rem;
-  font-weight: 600;
-  text-decoration: none;
-}
-.blog-source .paper-pdf-link:hover { background: #eaf0ea; }
 .reading-math { font-family: math, "STIX Two Math", "Cambria Math", serif; }
 .reading-math[data-display="block"] {
   display: block;
