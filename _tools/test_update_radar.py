@@ -28,7 +28,7 @@ def work(n=1, direct=True):
                                        "The paper describes the study context and limitations in detail.")
     return {"id": f"https://openalex.org/W{n}", "doi": f"https://doi.org/10.1000/paper-{n}",
             "title": f"Student AI feedback research study {n}" if direct else f"Human AI collaboration and feedback research study {n}", "publication_year": 2025,
-            "publication_date": "2025-05-01", "abstract_inverted_index": inverted(abstract),
+            "publication_date": "2025-05-01", "language": "en", "abstract_inverted_index": inverted(abstract),
             "primary_location": {"source": {"display_name": "Proceedings of Learning at Scale" if direct else "Proceedings of the CHI Conference on Human Factors in Computing Systems"},
                                  "landing_page_url": f"https://example.org/paper/{n}"},
             "locations": [], "cited_by_count": 8, "type": "article"}
@@ -60,6 +60,13 @@ class CandidateTests(unittest.TestCase):
         self.assertEqual(radar.restore_abstract({"a": [0], "b": [0]}), "")
         self.assertEqual(radar.restore_abstract({"a": [0], "b": [2]}), "")
         self.assertEqual(radar.restore_abstract({"a": [-1]}), "")
+
+    def test_english_source_metadata_and_excerpts_are_required(self):
+        for language in ("fr", "zh", None):
+            with self.subTest(language=language):
+                self.assertIsNone(radar.candidate_from_work(dict(work(), language=language), TODAY))
+        bilingual = "This study examines 教育中的人工智能 to understand student feedback. " + ABSTRACT
+        self.assertIsNone(radar.candidate_from_work(dict(work(), abstract_inverted_index=inverted(bilingual)), TODAY))
 
     def test_venue_must_be_in_source_not_abstract_or_title(self):
         w = work()
@@ -131,6 +138,8 @@ class DiscoveryTests(unittest.TestCase):
             params = parse_qs(urlparse(url).query)
             if urlparse(url).path == "/sources":
                 return {"results": [{"id": "https://openalex.org/S171267539", "display_name": radar.EDUCATION_SOURCES[0][0], "type": "journal"}]}
+            self.assertIn("language:en", params["filter"][0].split(","))
+            self.assertIn("language", params["select"][0].split(","))
             if "primary_location.source.id" not in params.get("filter", [""])[0]:
                 return {"results": []}
             page = int(params.get("page", ["1"])[0])
@@ -268,6 +277,24 @@ class PublicationTests(unittest.TestCase):
                 raise radar.RadarError("service unavailable")
             result = radar.maybe_summarize(paper(1), getter=fail)
             self.assertEqual(result["summary_method"], "extractive")
+
+    def test_model_accepts_english_and_falls_back_on_non_english_fields(self):
+        source = paper(1)
+        english = {"summary": source["summary"], "education_relevance": "The study suggests ways teachers can assess feedback in class."}
+        chinese = "研究团队考察了不同的反馈方式，并分析了学生在课堂上如何使用这些建议。"
+        french = "Les chercheurs décrivent plusieurs méthodes pour évaluer les performances scolaires."
+        with patch.dict("os.environ", {"RADAR_LLM_API_KEY": "fake-test-key", "RADAR_LLM_MODEL": "configured-model"}):
+            for answer in (english, dict(english, summary=[english["summary"][0], french]), dict(english, education_relevance=chinese)):
+                with self.subTest(answer=answer):
+                    def model_reply(url, *, payload, headers):
+                        self.assertIn("in English only", payload["messages"][0]["content"])
+                        return {"choices": [{"message": {"content": json.dumps(answer)}}]}
+                    result = radar.maybe_summarize(source, getter=model_reply)
+                    if answer == english:
+                        self.assertEqual(result["summary_method"], "llm")
+                        self.assertEqual(result["education_relevance"], english["education_relevance"])
+                    else:
+                        self.assertEqual(result, source)
 
 
 if __name__ == "__main__":

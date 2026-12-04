@@ -18,6 +18,11 @@ PUBLIC = 'https://ceiling-dsk.github.io/EDPS_XinlinGe/data/radar/'
 BUNDLE = 'archive.json.gz'
 MAX_COMPRESSED = 32 * 1024 * 1024
 MAX_JSON = 128 * 1024 * 1024
+# Reviewed editorial correction to the first edition, from its published Chinese
+# text to its English translation. Every other version must match exactly.
+FIRST_EDITION = '2026-12-04'
+CHINESE_SEED_DIGEST = '2244c88f576a5556dc83ffa31a7e0ee2648799289ee1fc3eb271999fc6af8451'
+ENGLISH_SEED_DIGEST = 'e656932a9edb3594f0d07789b1959957d60407616ae6da135465912d65f76e08'
 
 
 def require(condition, message):
@@ -85,6 +90,19 @@ def fetch_public(filename, max_size):
     return data
 
 
+def edition_digest(edition):
+    canonical = json.dumps(edition, ensure_ascii=False, sort_keys=True, separators=(',', ':')).encode()
+    return hashlib.sha256(canonical).hexdigest()
+
+
+def verify_overlap(day, published, checkout):
+    if published == checkout:
+        return
+    require(day == FIRST_EDITION and edition_digest(published) == CHINESE_SEED_DIGEST
+            and edition_digest(checkout) == ENGLISH_SEED_DIGEST,
+            f'Published edition differs from checkout on {day}')
+
+
 def restore(directory, fetch=fetch_public):
     local = read_local(directory)
     public_index = fetch('index.json', 8 * 1024 * 1024)
@@ -97,7 +115,8 @@ def restore(directory, fetch=fetch_public):
         # Legacy sites have only the index and daily files. Verify every seed before first deployment.
         for day in days:
             remote = fetch(day + '.json', 1024 * 1024)
-            require(remote is not None and json.loads(remote) == local[day], 'Published and checkout seed differ')
+            require(remote is not None, f'Published edition missing on {day}')
+            verify_overlap(day, json.loads(remote), local[day])
         return
     require(hashlib.sha256(packed).hexdigest() == index.get('archive_sha256'), 'Index and archive checksum disagree')
     with gzip.GzipFile(fileobj=io.BytesIO(packed)) as stream:
@@ -109,8 +128,8 @@ def restore(directory, fetch=fetch_public):
     check_editions(public)
     require(days == public.keys(), 'Public index and archive have different dates')
     for day in local.keys() & public.keys():
-        require(local[day] == public[day], f'Published edition differs from checkout on {day}')
-    combined = {**local, **public}
+        verify_overlap(day, public[day], local[day])
+    combined = {**public, **local}
     check_editions(combined)
     for day in public.keys() - local.keys():
         atomic_json(directory / (day + '.json'), public[day])

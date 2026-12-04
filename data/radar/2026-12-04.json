@@ -12,10 +12,11 @@
       "url": "https://link.springer.com/chapter/10.1007/978-3-031-36336-8_45",
       "category": "direct",
       "summary": [
-        "研究用 GPT-3 为中学数学题生成解释，比较了从师生辅导对话中提炼建议，以及参考教师示例进行少样本生成两种方法。",
-        "在解释质量调查中，生成内容未能超过教师撰写的解释，提示这类工具更适合作为教师备课的辅助。"
+        "The researchers compared two ways to prompt GPT-3 to explain secondary-school mathematics problems.",
+        "One prompt used guidance drawn from tutoring conversations, and the other included examples written by teachers.",
+        "In a survey of explanation quality, the generated explanations scored no higher than the teachers’ explanations."
       ],
-      "education_relevance": "与你的数学教育方向直接相关。可借鉴它对解释质量的比较方法，研究 AI 提示是否帮助学生理解解题理由，以及教师需要如何修改生成内容。",
+      "education_relevance": "A mathematics teacher could use these explanations as first drafts for lesson planning. Researchers could track which explanations teachers revise and ask students to explain why each step in a solution works.",
       "tags": ["Mathematics education", "AI Tutor", "Explanatory feedback"],
       "source": {"name": "Springer · AIED 2023", "url": "https://link.springer.com/chapter/10.1007/978-3-031-36336-8_45"},
       "summary_method": "editorial"
@@ -29,10 +30,11 @@
       "url": "https://doi.org/10.1145/3636555.3636850",
       "category": "direct",
       "summary": [
-        "论文比较传统自然语言处理与 ChatGPT 对同伴反馈质量的自动评价，关注学生反馈是否指出学习进展和下一步行动。",
-        "传统方法的检测准确性更高，而 ChatGPT 能在评分之外给出解释，为面向年轻学习者的反馈支架提供了另一种设计思路。"
+        "The researchers tested whether a conventional natural language processing method and ChatGPT could detect when a student’s feedback described a peer’s progress or suggested a next step.",
+        "The conventional method identified these features more accurately.",
+        "ChatGPT could also explain its ratings, offering a way to guide younger learners as they review a peer’s work."
       ],
-      "education_relevance": "适合思考如何教学生给出有用的反馈。可以把“评价反馈”设计为学习活动，并分别验证自动评分的准确性与解释对学生修改反馈的帮助。",
+      "education_relevance": "Students could read an explanation of how their feedback was rated, then revise their comment. A classroom study could check both the accuracy of the ratings and whether students’ revisions give their peers a clearer next step.",
       "tags": ["Peer feedback", "Learning Analytics", "Assessment"],
       "source": {"name": "Author manuscript · University of Pennsylvania", "url": "https://learninganalytics.upenn.edu/ryanbaker/LAK24_paper_81.pdf"},
       "summary_method": "editorial"
@@ -46,10 +48,11 @@
       "url": "https://doi.org/10.1145/3613904.3642773",
       "category": "direct",
       "summary": [
-        "CodeAid 通过概念解释、伪代码和代码批注帮助学生编程，同时限制直接给出完整代码答案。",
-        "研究在约 700 名学生的课程中持续部署 12 周，结合使用记录、问卷和访谈，讨论如何兼顾及时帮助、学生认知投入与教师的教学要求。"
+        "CodeAid helps students program by explaining concepts, suggesting pseudocode and annotating code, while limiting access to complete solutions.",
+        "The researchers deployed it for 12 weeks in a course of about 700 students.",
+        "They used logs, surveys and interviews to examine how an assistant could offer timely help, keep students involved in solving problems and support instructors’ teaching goals."
       ],
-      "education_relevance": "可把它当作 AI Tutor 交互设计的参照，尤其是“提示到什么程度”这个问题。若迁移到数学学习，可比较分步提示与直接答案对独立解题的影响。",
+      "education_relevance": "How much should an AI tutor reveal in a hint? In mathematics, a teacher could compare students who receive step-by-step hints with those who see a complete answer, then ask both groups to solve a new problem independently.",
       "tags": ["AI Tutor", "Learner agency", "Classroom study"],
       "source": {"name": "ACM · CHI 2024", "url": "https://doi.org/10.1145/3613904.3642773"},
       "summary_method": "editorial"
@@ -63,10 +66,10 @@
       "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html",
       "category": "transfer",
       "summary": [
-        "Self-Refine 让同一个语言模型先生成答案，再提出反馈并据此反复修改，无需额外训练。",
-        "论文在多种生成与推理任务中测试了这一流程，展示了迭代反馈改善输出的可能性，但没有直接检验学生的学习效果。"
+        "In Self-Refine, one language model drafts an answer, critiques it and revises it over several rounds without additional training.",
+        "Across a range of generation and reasoning tasks, the model’s feedback helped it improve its own outputs."
       ],
-      "education_relevance": "可迁移的研究想法：把“初稿—反馈—修订”用在学生写作或解题中，再比较 AI 自我修订与学生参与修订的差异。需要单独测量学习收益，不能从模型表现推断学生学得更好。",
+      "education_relevance": "The paper measures the quality of model outputs. To study student learning, researchers could compare students who revise their own drafts after AI feedback with students who read an AI-revised draft, then give both groups an independent writing or problem-solving task.",
       "tags": ["Feedback generation", "Reasoning", "Revision"],
       "source": {"name": "NeurIPS 2023 proceedings", "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"},
       "summary_method": "editorial"
@@ -80,10 +83,10 @@
       "url": "https://aclanthology.org/2024.tacl-1.9/",
       "category": "transfer",
       "summary": [
-        "论文通过多文档问答和键值检索实验，考察语言模型如何利用长上下文中的信息。",
-        "相关信息位于输入中间时，模型表现往往下降；即使模型支持较长输入，也不代表它能稳定利用其中所有内容。"
+        "The authors tested how language models use long inputs by asking them to answer questions across multiple documents and retrieve values paired with specific keys.",
+        "Performance often dropped when the relevant information appeared in the middle of the input, even for models designed to handle long contexts."
       ],
-      "education_relevance": "可迁移的研究想法：测试 AI 学习助手是否遗漏长对话中段的学生困惑或知识状态。可改变关键线索的位置，检查反馈是否仍有针对性，而不是仅扩大对话窗口。",
+      "education_relevance": "An AI tutor might overlook a misconception that a student mentions halfway through a long conversation. Researchers could place the same remark at the beginning, middle or end of a tutoring exchange and check whether the tutor’s feedback still addresses it.",
       "tags": ["LLM evaluation", "Student modeling", "Long context"],
       "source": {"name": "ACL Anthology · TACL 2024", "url": "https://aclanthology.org/2024.tacl-1.9/"},
       "summary_method": "editorial"

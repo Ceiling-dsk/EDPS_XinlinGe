@@ -8,7 +8,6 @@
   const categories = { direct: 'Directly educational', transfer: 'Transferable to education' };
   const validDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(`${value}T12:00:00Z`));
   const formatDate = date => new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`));
-  const language = text => /[\u3400-\u9fff]/.test(text) ? 'zh-CN' : 'en';
   const element = (tag, className, text) => { const node = document.createElement(tag); if (className) node.className = className; if (text !== undefined) node.textContent = text; return node; };
   const safeURL = value => { try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null; } catch { return null; } };
   const paperLink = (paper, className, text) => { const url = safeURL(paper.url); const link = element(url ? 'a' : 'span', className, text); if (url) { link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; } return link; };
@@ -45,14 +44,11 @@
     heading.append(paperLink(paper, '', paper.title));
     content.append(heading);
     const summaryText = (Array.isArray(paper.summary) ? paper.summary : [paper.summary]).filter(value => typeof value === 'string').join(' ');
-    const summary = element('p', 'radar-summary', summaryText);
-    summary.lang = language(summaryText);
-    content.append(summary);
+    content.append(element('p', 'radar-summary', summaryText));
     if (paper.education_relevance) {
       const relevance = element('div', 'radar-relevance');
       const text = element('p', '', paper.education_relevance);
-      text.lang = language(paper.education_relevance);
-      relevance.append(element('h4', '', paper.summary_method === 'extractive' ? 'Why it matters for education · 教育研究启发（待验证）' : 'Why it matters for education'), text);
+      relevance.append(element('h4', '', paper.summary_method === 'extractive' ? 'Why it matters for education · Possible application' : 'Why it matters for education'), text);
       content.append(relevance);
     }
     const foot = element('div', 'radar-paper-foot');
@@ -62,7 +58,8 @@
     foot.append(tags, paperLink(paper, 'radar-read-link', 'Read paper'));
     content.append(foot);
     if (paper.source?.name && safeURL(paper.source.url)) {
-      const source = element('p', 'radar-source', paper.summary_method === 'extractive' ? '原文摘要摘录 · ' : paper.summary_method === 'editorial' ? '中文导读 · ' : paper.summary_method === 'llm' ? 'AI 导读 · ' : 'Source · ');
+      const labels = { extractive: 'Abstract excerpt', editorial: 'Editorial summary', llm: 'AI-generated summary' };
+      const source = element('p', 'radar-source', `${labels[paper.summary_method] || 'Source'} · `);
       const link = element('a', '', paper.source.name); link.href = safeURL(paper.source.url); link.target = '_blank'; link.rel = 'noopener noreferrer';
       source.append(link); content.append(source);
     }
@@ -92,7 +89,7 @@
     if (!dates.includes(state.date)) {
       list.setAttribute('aria-busy', 'false');
       status.textContent = 'This date is not in the archive.';
-      error.querySelector('p').textContent = '这个日期还没有推荐。请从日期列表选择已有的一期。';
+      error.querySelector('p').textContent = 'Choose an available date from the archive or open the latest edition.';
       error.querySelector('button').textContent = 'View latest edition';
       error.hidden = false;
       return;
@@ -106,14 +103,14 @@
       const shown = edition.papers.filter(paper => state.type === 'all' || paper.category === state.type);
       shown.forEach(paper => list.append(paperCard(paper)));
       status.textContent = `${shown.length} ${shown.length === 1 ? 'paper' : 'papers'}${state.type === 'all' ? ` · ${count.direct} directly educational · ${count.transfer} transferable to education` : ` · ${categories[state.type].toLowerCase()}`}`;
-      if (!shown.length) list.append(element('p', 'radar-home-unavailable', 'No papers in this category for this edition. Choose All papers to see the full list.'));
+      if (!shown.length) list.append(element('p', 'radar-home-unavailable', count.all ? 'No papers match this filter. Choose All papers to see the full edition.' : 'This edition has no papers. Choose another date from the archive.'));
       const today = new Intl.DateTimeFormat('en-CA', { timeZone: index.timezone || 'America/Denver', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-      if (state.date !== index.latest) { note.textContent = '你正在阅读归档。选择最新日期，可以查看最近一期。'; note.hidden = false; }
-      else if (index.latest !== today) { note.textContent = `当前展示最新可用的一期（${index.latest}）。新一期发布后会出现在这里。`; note.hidden = false; }
+      if (state.date !== index.latest) { note.textContent = `You’re reading an archived edition. The latest edition is ${formatDate(index.latest)}.`; note.hidden = false; }
+      else if (index.latest !== today) { note.textContent = `The latest available edition is ${formatDate(index.latest)}. The next edition will appear here when it’s ready.`; note.hidden = false; }
     } catch {
       if (thisRequest !== request) return;
       status.textContent = 'The reading list could not be loaded.';
-      error.querySelector('p').textContent = '暂时无法读取论文列表。已有推荐会保留，请稍后重试。';
+      error.querySelector('p').textContent = 'Try again in a moment or choose another edition from the archive.';
       error.querySelector('button').textContent = 'Try again';
       error.hidden = false;
     } finally { if (thisRequest === request) list.setAttribute('aria-busy', 'false'); }
@@ -147,7 +144,7 @@
       }
       if (preview) await loadPreview();
     } catch {
-      if (page) { status.textContent = 'The archive could not be loaded.'; list.setAttribute('aria-busy', 'false'); error.querySelector('p').textContent = '暂时无法读取推荐归档，请稍后重试。'; error.hidden = false; }
+      if (page) { status.textContent = 'The archive could not be loaded.'; list.setAttribute('aria-busy', 'false'); error.querySelector('p').textContent = 'Try again in a moment.'; error.hidden = false; }
       if (preview) preview.querySelector('[data-preview-date]').textContent = 'The latest papers are temporarily unavailable.';
     }
   }
