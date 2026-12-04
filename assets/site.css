@@ -116,3 +116,15 @@ h2 { font-size: clamp(2.1rem, 3.5vw, 2.95rem); }
   .brand > span:last-child { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Keep the full navigation comfortable on narrow screens. */
+@media (max-width: 650px) {
+  .mast-inner { flex-wrap: wrap; padding-block: .65rem; gap: .25rem 1rem; }
+  .main-nav { flex-wrap: wrap; column-gap: 1.1rem; row-gap: .15rem; }
+}
+@media (max-width: 460px) {
+  .mast-inner { align-items: start; }
+  .main-nav { width: 100%; justify-content: space-between; gap: .2rem .7rem; }
+  .main-nav a { font-size: .85rem; }
+  .brand > span:last-child { display: inline; }
+}

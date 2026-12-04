@@ -1,0 +1,97 @@
+/* Research Radar shares the typography and palette of the personal site. */
+.radar-page { padding-block: clamp(2.8rem, 6vw, 5rem) 3rem; }
+.radar-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 21rem); align-items: end; gap: 2rem; padding-bottom: 2.8rem; border-bottom: 1px solid var(--rule); }
+.radar-heading h1 { margin: .9rem 0 .8rem; font-size: clamp(3.5rem, 6.6vw, 6.1rem); letter-spacing: -.065em; }
+.radar-heading h1 em { color: var(--forest); font-weight: 400; }
+.radar-subtitle { font-family: var(--serif); font-size: clamp(1.35rem, 2.1vw, 1.8rem); line-height: 1.3; letter-spacing: -.02em; }
+.radar-intro { color: var(--muted); font-size: 1rem; line-height: 1.95; padding-bottom: .2rem; }
+.radar-edition { display: flex; align-items: center; justify-content: space-between; gap: 1.2rem; padding-block: 1.8rem; }
+.radar-overline { color: var(--forest); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; font-weight: 650; }
+.radar-edition h2 { font-size: clamp(1.65rem, 2.7vw, 2.25rem); margin-top: .4rem; letter-spacing: -.035em; }
+.radar-archive { display: flex; flex-direction: column; align-items: end; gap: .45rem; }
+.radar-archive label { font-size: .875rem; color: var(--muted); }
+.radar-archive-controls { display: flex; align-items: center; gap: .5rem; }
+.radar-archive button, .radar-archive select, .radar-error button { font: inherit; font-size: .875rem; color: var(--ink); border: 1px solid #bcc4b8; border-radius: .25rem; background-color: transparent; min-height: 2.6rem; padding: .5rem .7rem; }
+.radar-archive select { appearance: none; padding-right: 2rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23205641' stroke-width='1.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .7rem center; max-width: 100%; }
+.radar-archive button:enabled, .radar-error button { cursor: pointer; }
+.radar-archive button:enabled:hover, .radar-error button:hover { background: #edf1e9; }
+.radar-archive button:disabled { color: #737b73; border-color: var(--rule); cursor: default; }
+.radar-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; border-block: 1px solid var(--rule); padding-block: 1rem; }
+.radar-filters button { display: inline-flex; align-items: center; gap: .7rem; min-height: 2.6rem; padding: .5rem .9rem; border: 1px solid transparent; border-radius: .25rem; background: transparent; color: var(--muted); font: inherit; font-size: .875rem; cursor: pointer; }
+.radar-filters button:hover { background: #edf1e9; }
+.radar-filters button[aria-pressed="true"] { background: var(--forest); color: #fff; }
+.radar-filters span { font-size: .875rem; opacity: .85; font-variant-numeric: tabular-nums; }
+.radar-status { padding-top: 1rem; min-height: 2.7rem; color: var(--muted); font-size: .875rem; }
+.radar-update-note { color: var(--muted); font-size: .9rem; border-left: 2px solid #8c9d81; padding: .45rem .8rem; margin-bottom: 1.2rem; }
+.radar-paper { display: grid; grid-template-columns: minmax(9rem, 12rem) minmax(0, 1fr); gap: 2.5rem; padding-block: 2.1rem 2.3rem; border-bottom: 1px solid var(--rule); }
+.radar-paper-meta { padding-top: .25rem; }
+.radar-venue { color: var(--ink); font-weight: 650; font-size: 1rem; }
+.radar-category { margin-top: .7rem; color: var(--forest); font-size: .875rem; line-height: 1.5; max-width: 11rem; }
+.radar-category::before { content: ""; display: block; width: 1.5rem; height: 2px; background: #85a28b; margin-bottom: .6rem; }
+.radar-paper[data-category="transfer"] .radar-category { color: #70582e; }
+.radar-paper[data-category="transfer"] .radar-category::before { background: #b4a278; }
+.radar-paper h3 { font-family: var(--serif); font-size: clamp(1.5rem, 2.5vw, 2rem); font-weight: 500; letter-spacing: -.025em; line-height: 1.25; }
+.radar-paper h3 a { color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.radar-paper h3 a:hover { color: var(--forest); text-decoration: underline; }
+.radar-summary { margin-top: 1rem; max-width: 48rem; font-size: 1rem; line-height: 1.9; color: #38463b; }
+.radar-relevance { margin-top: 1rem; padding-left: 1rem; border-left: 2px solid #c4d1bd; max-width: 48rem; }
+.radar-relevance h4 { font-size: .875rem; margin: 0 0 .25rem; color: var(--forest); font-weight: 650; }
+.radar-relevance p { font-size: .95rem; color: var(--muted); line-height: 1.85; }
+.radar-paper-foot { margin-top: 1.1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .8rem 1.5rem; }
+.radar-tags { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: .4rem .6rem; }
+.radar-tags li { font-size: .875rem; color: var(--muted); background: #edf0e8; padding: .17rem .5rem; border-radius: .2rem; }
+.radar-read-link { font-size: .9rem; font-weight: 650; white-space: nowrap; }
+.radar-source { font-size: .875rem; color: var(--muted); margin-top: .8rem; }
+.radar-source a { color: inherit; }
+.radar-error { padding: 1.5rem; background: #f0f2ea; border: 1px solid var(--rule); margin-block: 1rem; }
+.radar-error button { margin-top: .9rem; }
+.radar-reading-note { max-width: 48rem; padding-top: 2rem; color: var(--muted); }
+.radar-reading-note p:nth-child(2) { margin-top: .5rem; font-size: .95rem; line-height: 1.8; }
+.radar-reading-note p:last-child { font-size: .875rem; line-height: 1.8; margin-top: .8rem; }
+.radar-home { padding-block: clamp(2.5rem, 5vw, 4rem); border-bottom: 1px solid var(--rule); }
+.radar-home-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; }
+.radar-home-heading .radar-overline { margin-bottom: .6rem; }
+.radar-home-heading h2 em { font-weight: 400; color: var(--forest); }
+.radar-home-heading p.section-sub { margin-top: .65rem; }
+.radar-home-date { color: var(--muted); font-size: .875rem; margin-top: 1.2rem; }
+.radar-home-list { list-style: none; padding: 0; margin: .6rem 0 0; }
+.radar-home-list li { border-top: 1px solid var(--rule); display: grid; grid-template-columns: 9.5rem minmax(0, 1fr) auto; align-items: baseline; gap: 1.2rem; padding: .85rem 0; }
+.radar-home-list li:last-child { border-bottom: 1px solid var(--rule); }
+.radar-home-list a { font-family: var(--serif); font-size: 1.2rem; line-height: 1.35; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.radar-home-list a:hover { color: var(--forest); text-decoration: underline; }
+.radar-home-venue, .radar-home-type { font-size: .875rem; color: var(--muted); }
+.radar-home-type { color: var(--forest); }
+.radar-home-list [data-category="transfer"] .radar-home-type { color: #70582e; }
+.radar-home-unavailable { color: var(--muted); padding-block: 1rem; }
+@media (max-width: 850px) {
+  .radar-heading { grid-template-columns: 1fr; gap: 1.2rem; padding-bottom: 2rem; }
+  .radar-intro br { display: none; }
+  .radar-paper { grid-template-columns: 9rem minmax(0, 1fr); gap: 1.5rem; }
+  .radar-edition { align-items: start; }
+  .radar-archive-controls { flex-wrap: wrap; justify-content: end; }
+  .radar-home-list li { grid-template-columns: 8rem minmax(0, 1fr); gap: .35rem 1rem; }
+  .radar-home-type { grid-column: 2; }
+}
+@media (max-width: 650px) {
+  .radar-page { padding-top: 2.4rem; }
+  .radar-heading h1 { font-size: clamp(3rem, 11vw, 4rem); }
+  .radar-heading .eyebrow { font-size: .7rem; }
+  .radar-edition { flex-direction: column; gap: 1.2rem; }
+  .radar-archive { align-items: start; width: 100%; }
+  .radar-archive-controls { justify-content: start; gap: .45rem; width: 100%; }
+  .radar-archive button { font-size: .875rem; padding-inline: .55rem; }
+  .radar-archive select { font-size: .875rem; flex: 1; min-width: 7.5rem; }
+  .radar-filters { gap: .4rem; }
+  .radar-filters button { padding-inline: .65rem; font-size: .875rem; gap: .45rem; }
+  .radar-paper { display: block; padding-block: 1.6rem 1.9rem; }
+  .radar-paper-meta { display: flex; flex-wrap: wrap; gap: .35rem 1rem; align-items: baseline; margin-bottom: .8rem; }
+  .radar-venue { font-size: .9rem; }
+  .radar-category { margin: 0; max-width: none; font-size: .875rem; }
+  .radar-category::before { display: none; }
+  .radar-paper h3 { font-size: 1.55rem; }
+  .radar-summary { font-size: 1rem; }
+  .radar-home-heading { align-items: start; flex-direction: column; }
+  .radar-home-list li { display: flex; flex-wrap: wrap; gap: .3rem .8rem; padding-block: 1rem; }
+  .radar-home-list a { width: 100%; order: 2; margin-top: .1rem; }
+  .radar-home-type { margin-left: auto; }
+}

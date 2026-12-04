@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "generated_at": "2026-12-04T18:44:46Z",
+  "papers": [
+    {
+      "id": "doi:10.1007/978-3-031-36336-8_45",
+      "doi": "10.1007/978-3-031-36336-8_45",
+      "title": "Comparing Different Approaches to Generating Mathematics Explanations Using Large Language Models",
+      "venue": "AIED · Short paper",
+      "year": 2023,
+      "url": "https://link.springer.com/chapter/10.1007/978-3-031-36336-8_45",
+      "category": "direct",
+      "summary": [
+        "研究用 GPT-3 为中学数学题生成解释，比较了从师生辅导对话中提炼建议，以及参考教师示例进行少样本生成两种方法。",
+        "在解释质量调查中，生成内容未能超过教师撰写的解释，提示这类工具更适合作为教师备课的辅助。"
+      ],
+      "education_relevance": "与你的数学教育方向直接相关。可借鉴它对解释质量的比较方法，研究 AI 提示是否帮助学生理解解题理由，以及教师需要如何修改生成内容。",
+      "tags": ["Mathematics education", "AI Tutor", "Explanatory feedback"],
+      "source": {"name": "Springer · AIED 2023", "url": "https://link.springer.com/chapter/10.1007/978-3-031-36336-8_45"},
+      "summary_method": "editorial"
+    },
+    {
+      "id": "doi:10.1145/3636555.3636850",
+      "doi": "10.1145/3636555.3636850",
+      "title": "Feedback on Feedback: Comparing Classic Natural Language Processing and Generative AI to Evaluate Peer Feedback",
+      "venue": "LAK",
+      "year": 2024,
+      "url": "https://doi.org/10.1145/3636555.3636850",
+      "category": "direct",
+      "summary": [
+        "论文比较传统自然语言处理与 ChatGPT 对同伴反馈质量的自动评价，关注学生反馈是否指出学习进展和下一步行动。",
+        "传统方法的检测准确性更高，而 ChatGPT 能在评分之外给出解释，为面向年轻学习者的反馈支架提供了另一种设计思路。"
+      ],
+      "education_relevance": "适合思考如何教学生给出有用的反馈。可以把“评价反馈”设计为学习活动，并分别验证自动评分的准确性与解释对学生修改反馈的帮助。",
+      "tags": ["Peer feedback", "Learning Analytics", "Assessment"],
+      "source": {"name": "Author manuscript · University of Pennsylvania", "url": "https://learninganalytics.upenn.edu/ryanbaker/LAK24_paper_81.pdf"},
+      "summary_method": "editorial"
+    },
+    {
+      "id": "doi:10.1145/3613904.3642773",
+      "doi": "10.1145/3613904.3642773",
+      "title": "CodeAid: Evaluating a Classroom Deployment of an LLM-based Programming Assistant that Balances Student and Educator Needs",
+      "venue": "CHI",
+      "year": 2024,
+      "url": "https://doi.org/10.1145/3613904.3642773",
+      "category": "direct",
+      "summary": [
+        "CodeAid 通过概念解释、伪代码和代码批注帮助学生编程，同时限制直接给出完整代码答案。",
+        "研究在约 700 名学生的课程中持续部署 12 周，结合使用记录、问卷和访谈，讨论如何兼顾及时帮助、学生认知投入与教师的教学要求。"
+      ],
+      "education_relevance": "可把它当作 AI Tutor 交互设计的参照，尤其是“提示到什么程度”这个问题。若迁移到数学学习，可比较分步提示与直接答案对独立解题的影响。",
+      "tags": ["AI Tutor", "Learner agency", "Classroom study"],
+      "source": {"name": "ACM · CHI 2024", "url": "https://doi.org/10.1145/3613904.3642773"},
+      "summary_method": "editorial"
+    },
+    {
+      "id": "doi:10.52202/075280-2019",
+      "doi": "10.52202/075280-2019",
+      "title": "Self-Refine: Iterative Refinement with Self-Feedback",
+      "venue": "NeurIPS",
+      "year": 2023,
+      "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html",
+      "category": "transfer",
+      "summary": [
+        "Self-Refine 让同一个语言模型先生成答案，再提出反馈并据此反复修改，无需额外训练。",
+        "论文在多种生成与推理任务中测试了这一流程，展示了迭代反馈改善输出的可能性，但没有直接检验学生的学习效果。"
+      ],
+      "education_relevance": "可迁移的研究想法：把“初稿—反馈—修订”用在学生写作或解题中，再比较 AI 自我修订与学生参与修订的差异。需要单独测量学习收益，不能从模型表现推断学生学得更好。",
+      "tags": ["Feedback generation", "Reasoning", "Revision"],
+      "source": {"name": "NeurIPS 2023 proceedings", "url": "https://proceedings.neurips.cc/paper_files/paper/2023/hash/91edff07232fb1b55a505a9e9f6c0ff3-Abstract-Conference.html"},
+      "summary_method": "editorial"
+    },
+    {
+      "id": "doi:10.1162/tacl_a_00638",
+      "doi": "10.1162/tacl_a_00638",
+      "title": "Lost in the Middle: How Language Models Use Long Contexts",
+      "venue": "TACL",
+      "year": 2024,
+      "url": "https://aclanthology.org/2024.tacl-1.9/",
+      "category": "transfer",
+      "summary": [
+        "论文通过多文档问答和键值检索实验，考察语言模型如何利用长上下文中的信息。",
+        "相关信息位于输入中间时，模型表现往往下降；即使模型支持较长输入，也不代表它能稳定利用其中所有内容。"
+      ],
+      "education_relevance": "可迁移的研究想法：测试 AI 学习助手是否遗漏长对话中段的学生困惑或知识状态。可改变关键线索的位置，检查反馈是否仍有针对性，而不是仅扩大对话窗口。",
+      "tags": ["LLM evaluation", "Student modeling", "Long context"],
+      "source": {"name": "ACL Anthology · TACL 2024", "url": "https://aclanthology.org/2024.tacl-1.9/"},
+      "summary_method": "editorial"
+    }
+  ]
+}

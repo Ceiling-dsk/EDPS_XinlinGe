@@ -11,6 +11,8 @@ layout: null
   <title>Xinlin Ge · Learning sciences</title>
   <link rel="icon" href="assets/favicon.png">
   <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/radar.css">
+  <script defer src="assets/radar.js"></script>
 
     <link rel="stylesheet" href="assets/activity.css">
     <link rel="stylesheet" href="assets/visitor-map.css">
@@ -25,7 +27,7 @@ layout: null
   <a class="brand" href="index.html" aria-label="Xinlin Ge, homepage">
     <span class="brand-mark" aria-hidden="true">Xg</span><span>Xinlin Ge</span>
   </a>
-  <nav class="main-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="index.html#work-log">Work log</a><a href="blog/index.html">Blog</a><a href="about/index.html">About</a></nav>
+  <nav class="main-nav" aria-label="Main navigation"><a href="index.html" aria-current="page">Home</a><a href="index.html#work-log">Work log</a><a href="radar/">Radar</a><a href="blog/index.html">Blog</a><a href="about/index.html">About</a></nav>
 </div></header>
 <main id="main-content"><section class="hero wrap" id="about" aria-labelledby="intro-title">
   <div class="hero-copy">
@@ -44,6 +46,17 @@ layout: null
     <div class="section-intro"><h2 id="activity-title">Work log</h2><p>A day-by-day view of my research activity. <a href="https://xinlin-private-worklog.trail-lab-5383.chatgpt.site/">Open my work log</a></p></div>
     <div data-activity data-activity-feed="https://xinlin-worklog-calendar.vercel.app/api/activity"></div>
     <noscript><p>Enable JavaScript to explore the activity calendar.</p></noscript>
+  </div>
+</section>
+<section class="radar-home" id="research-radar" aria-labelledby="radar-home-title" data-radar-preview>
+  <div class="wrap">
+    <div class="radar-home-heading">
+      <div><p class="radar-overline">Daily AI × Education Papers</p><h2 id="radar-home-title">Research <em>Radar</em></h2><p class="section-sub" lang="zh-CN">每天五篇，三篇教育相关，两篇跨领域启发。</p></div>
+      <a class="text-link" href="radar/">View all five papers</a>
+    </div>
+    <p class="radar-home-date"><time data-preview-date>Loading the latest papers…</time></p>
+    <ul class="radar-home-list" data-preview-list aria-label="Latest recommended papers"></ul>
+    <noscript><p class="radar-home-unavailable">Enable JavaScript to see the latest papers.</p></noscript>
   </div>
 </section>
 <div class="wrap home-bottom">
