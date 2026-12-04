@@ -480,6 +480,8 @@ def atomic_json(path, value):
             json.dump(value, f, ensure_ascii=False, indent=2)
             f.write("\n")
             f.flush()
+            # Pages builds and serves these public files under different users.
+            os.fchmod(f.fileno(), 0o644)
             os.fsync(f.fileno())
         os.replace(temp_path, path)
     finally:

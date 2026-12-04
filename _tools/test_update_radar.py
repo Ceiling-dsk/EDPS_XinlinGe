@@ -214,6 +214,8 @@ class PublicationTests(unittest.TestCase):
     def test_atomic_publication_schema_and_date_index(self):
         radar.publish_edition(self.directory, edition(), [])
         index = json.loads((self.directory / "index.json").read_text())
+        for public_file in self.directory.glob('*.json'):
+            self.assertEqual(public_file.stat().st_mode & 0o777, 0o644)
         self.assertEqual(index["latest"], "2026-12-03")
         self.assertEqual(index["timezone"], "America/Denver")
         self.assertEqual(index["editions"], [{"date": "2026-12-03", "count": 5}])
