@@ -1,6 +1,6 @@
 """Restore and pack the immutable, public Radar editions for GitHub Pages."""
 import argparse
-from datetime import date
+from datetime import date, datetime
 import gzip
 import hashlib
 import io
@@ -10,6 +10,7 @@ import re
 import secrets
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 from update_radar import DATA_DIR, TIMEZONE, RadarError, atomic_json, paper_keys, validate_edition
 
@@ -26,7 +27,9 @@ def require(condition, message):
 
 def checked_date(value):
     require(isinstance(value, str) and re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value), 'Invalid edition date')
-    return date.fromisoformat(value).isoformat()
+    day = date.fromisoformat(value)
+    require(day <= datetime.now(ZoneInfo(TIMEZONE)).date(), 'Future edition in archive')
+    return day.isoformat()
 
 
 def check_editions(editions):
