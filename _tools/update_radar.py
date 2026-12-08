@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Publish one verified 3+2 reading edition. Python 3.11+, standard library only.
 
-Data is fetched from OpenAlex, not invented. The default summary is explicitly
+Data is fetched from OpenAlex or Crossref. The default summary is explicitly
 labelled source-abstract excerpts; optional configured OpenAI summaries are
 based only on that abstract. Nothing is published unless the full edition passes
 validation. Existing dates are immutable and retries are safe.
@@ -21,17 +21,15 @@ import sys
 import tempfile
 import time
 import unicodedata
-from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse, urlunparse, unquote
-from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
+
+from radar_http import RadarError, RateLimitError, get_json
 
 TIMEZONE = "America/Denver"
 DATA_DIR = Path(__file__).resolve().parents[1] / "data" / "radar"
 SCHEMA_VERSION = 1
 QUOTAS = {"direct": 3, "transfer": 2}
-MAX_RESPONSE_BYTES = 18_000_000
-USER_AGENT = "XinlinGe-ResearchRadar/1.0 (https://ceiling-dsk.github.io/EDPS_XinlinGe/radar/)"
 
 # Match publication metadata only. Acronyms in titles/abstracts are not venue evidence.
 VENUES = (
@@ -91,10 +89,6 @@ THEMES = (
     ("AI evaluation", r"evaluat|benchmark|hallucinat|reliab|fairness|bias", "evaluating educational AI before classroom use", "include learning outcomes, fairness, and reliability rather than task scores alone"),
     ("Agents", r"\bagent\w*|multi.agent", "exploring agent-supported learning activities", "evaluate teacher oversight and whether automation supports the intended learning task"),
 )
-
-
-class RadarError(RuntimeError):
-    pass
 
 
 def clean_text(value):
@@ -282,36 +276,10 @@ def candidate_from_work(work, edition_date):
             "_publication_date": published.isoformat(), "_citations": work.get("cited_by_count", 0)}
 
 
-def get_json(url, *, headers=None, payload=None, opener=urlopen, sleeper=time.sleep):
-    body = json.dumps(payload).encode("utf-8") if payload is not None else None
-    request = Request(url, data=body, headers={"User-Agent": USER_AGENT, "Accept": "application/json", **(headers or {})})
-    for attempt in range(4):
-        try:
-            with opener(request, timeout=45) as response:
-                data = response.read(MAX_RESPONSE_BYTES + 1)
-            if len(data) > MAX_RESPONSE_BYTES:
-                raise RadarError("API response exceeded the safety size limit")
-            return json.loads(data)
-        except HTTPError as exc:
-            if exc.code not in (429, 500, 502, 503, 504) or attempt == 3:
-                # Do not print request URL or body: credentials may be present.
-                raise RadarError(f"API request failed with HTTP {exc.code}") from exc
-            retry_after = exc.headers.get("Retry-After", "")
-            delay = min(30, float(retry_after)) if re.fullmatch(r"\d+(?:\.\d+)?", retry_after) else 2 ** (attempt + 1)
-            sleeper(delay)
-        except (URLError, TimeoutError, OSError) as exc:
-            if attempt == 3:
-                raise RadarError("API network request failed after retries") from exc
-            sleeper(2 ** (attempt + 1))
-        except (ValueError, UnicodeDecodeError) as exc:
-            raise RadarError("API returned invalid JSON") from exc
-    raise RadarError("API request failed")
-
-
-def discover_education_sources(*, getter=get_json, headers=None, sleeper=time.sleep):
+def discover_education_sources(*, sources=None, getter=get_json, headers=None, sleeper=time.sleep):
     """Find exact journal-name matches; never trust the first fuzzy search hit."""
     source_ids = []
-    for expected, _label in EDUCATION_SOURCES:
+    for expected, _label in (EDUCATION_SOURCES if sources is None else sources):
         params = {"search": expected, "per_page": 10, "select": "id,display_name,type,issn_l"}
         result = getter("https://api.openalex.org/sources?" + urlencode(params), headers=headers or {})
         if not isinstance(result, dict) or not isinstance(result.get("results"), list):
@@ -323,8 +291,6 @@ def discover_education_sources(*, getter=get_json, headers=None, sleeper=time.sl
             if re.fullmatch(r"S[0-9]+", sid):
                 source_ids.append(sid)
         sleeper(0.2)
-    if not source_ids:
-        raise RadarError("No exact education journal source IDs were verified")
     return list(dict.fromkeys(source_ids))
 
 
@@ -333,68 +299,80 @@ def collect_candidates(edition_date, *, seen_keys=None, getter=get_json, sleeper
     if os.environ.get("OPENALEX_API_KEY"):
         headers["Authorization"] = "Bearer " + os.environ["OPENALEX_API_KEY"]
     seen_keys = set(seen_keys or ())
-    works = {}
+    candidates = []
+    counts = Counter()
+    reserves = {"direct": DIRECT_RESERVE, "transfer": TRANSFER_RESERVE}
 
-    def fetch(params):
-        params["filter"] = "language:en," + params["filter"]
+    def fetch(filters, ordering, *, page=1, query=None):
+        params = {"filter": f"language:en,has_abstract:true,is_retracted:false,to_publication_date:{edition_date},{filters}",
+                  "sort": ordering, "page": page, "per_page": 100, "select": WORK_FIELDS}
+        if query is not None:
+            params["search"] = query
         result = getter("https://api.openalex.org/works?" + urlencode(params), headers=headers)
         if not isinstance(result, dict) or not isinstance(result.get("results"), list):
             raise RadarError("OpenAlex returned an unexpected response shape")
         for work in result["results"]:
-            if isinstance(work, dict) and work.get("id"):
-                works[work["id"]] = work
+            candidate = candidate_from_work(work, edition_date) if isinstance(work, dict) else None
+            if candidate:
+                keys = paper_keys(candidate)
+                if keys & seen_keys:
+                    continue
+                seen_keys.update(keys)
+                candidates.append(candidate)
+                counts[candidate["category"]] += 1
         sleeper(0.2)
         return len(result["results"])
 
-    def current_candidates():
-        return [candidate for work in works.values() if (candidate := candidate_from_work(work, edition_date))]
+    # Alternate education and transfer searches so even an interrupted run can
+    # fill both categories. Rotate starting topics across editions.
+    def daily_pair(items):
+        offset = edition_date.toordinal() % len(items)
+        return (items[offset:] + items[:offset])[:2]
 
-    def fresh_count(category):
-        # Count normalized unique papers, including preprint/publisher duplicates.
-        used, count = set(seen_keys), 0
-        for candidate in current_candidates():
-            keys = paper_keys(candidate)
-            if candidate["category"] == category and not keys & used:
-                count += 1
-                used.update(keys)
-        return count
+    direct = daily_pair(SEARCHES[:6])
+    transfer = daily_pair(SEARCHES[6:])
+    exhausted_topics = set()
+    try:
+        windows = ((edition_date.year - 2, "publication_date:desc"), (2016, "cited_by_count:desc"))
+        for direct_query, transfer_query in zip(direct, transfer):
+            for since, ordering in windows:
+                for category, query in (("direct", direct_query), ("transfer", transfer_query)):
+                    if counts[category] < reserves[category]:
+                        rows = fetch(f"from_publication_date:{since}-01-01", ordering, query=query)
+                        if category == "transfer" and since == 2016 and rows < 100:
+                            exhausted_topics.add(query)
+        if counts["direct"] < DIRECT_RESERVE:
+            source_ids = discover_education_sources(sources=daily_pair(EDUCATION_SOURCES), getter=getter,
+                                                   headers=headers, sleeper=sleeper)
+            exhausted = set()
+            for page in range(1, MAX_DISCOVERY_PAGES + 1):
+                for sid in source_ids:
+                    for ordering in ("publication_date:desc", "cited_by_count:desc"):
+                        route = (sid, ordering)
+                        if counts["direct"] >= DIRECT_RESERVE or route in exhausted:
+                            continue
+                        if fetch(f"primary_location.source.id:{sid},from_publication_date:2016-01-01", ordering, page=page) < 100:
+                            exhausted.add(route)
+                if counts["direct"] >= DIRECT_RESERVE or len(exhausted) == 2 * len(source_ids):
+                    break
+        for page in range(2, MAX_DISCOVERY_PAGES + 1):
+            if counts["transfer"] >= TRANSFER_RESERVE or len(exhausted_topics) == len(transfer):
+                break
+            for query in transfer:
+                if counts["transfer"] < TRANSFER_RESERVE and query not in exhausted_topics:
+                    if fetch("from_publication_date:2016-01-01", "cited_by_count:desc", page=page, query=query) < 100:
+                        exhausted_topics.add(query)
+    except RateLimitError as exc:
+        # These counts already exclude archive matches and duplicate papers
+        # across all keys and categories, just as the final selector does.
+        if any(counts[category] < quota for category, quota in QUOTAS.items()):
+            raise RateLimitError(str(exc), candidates) from exc
+        print("OpenAlex rate-limited; selecting from verified papers already retrieved.", file=sys.stderr)
+    return candidates
 
-    # General discovery supplies interdisciplinary papers as well as education
-    # conference papers.
-    for since in (edition_date.year - 2, 2016):
-        for query in SEARCHES:
-            fetch({"search": query, "filter": f"has_abstract:true,is_retracted:false,from_publication_date:{since}-01-01,to_publication_date:{edition_date.isoformat()}",
-                   "sort": "publication_date:desc" if since != 2016 else "cited_by_count:desc", "per_page": 100,
-                   "select": WORK_FIELDS})
 
-    # Source-targeted retrieval avoids a tiny fixed top-100 keyword shortlist.
-    # Give every verified journal its own page, so high-volume C&E cannot crowd
-    # out IJAIED/JEDM/JLA. Retrieve both recent and historical work. As archive
-    # history grows, progressively read more basic pages (no cursor/key needed).
-    source_ids = discover_education_sources(getter=getter, headers=headers, sleeper=sleeper)
-    exhausted = set()
-    for page in range(1, MAX_DISCOVERY_PAGES + 1):
-        for sid in source_ids:
-            for ordering in ("publication_date:desc", "cited_by_count:desc"):
-                route = (sid, ordering)
-                if route in exhausted:
-                    continue
-                count = fetch({"filter": f"primary_location.source.id:{sid},has_abstract:true,is_retracted:false,from_publication_date:2016-01-01,to_publication_date:{edition_date.isoformat()}",
-                               "sort": ordering, "per_page": 100, "page": page, "select": WORK_FIELDS})
-                if count < 100:
-                    exhausted.add(route)
-        if fresh_count("direct") >= DIRECT_RESERVE:
-            break
-
-    # The transferable pool also expands after its initial candidates have been
-    # recommended. A finite safety cap keeps daily API use bounded.
-    for page in range(2, MAX_DISCOVERY_PAGES + 1):
-        if fresh_count("transfer") >= TRANSFER_RESERVE:
-            break
-        for query in SEARCHES[6:]:
-            fetch({"search": query, "filter": f"has_abstract:true,is_retracted:false,from_publication_date:2016-01-01,to_publication_date:{edition_date.isoformat()}",
-                   "sort": "cited_by_count:desc", "per_page": 100, "page": page, "select": WORK_FIELDS})
-    return current_candidates()
+class InsufficientPapers(RadarError):
+    """The available unfeatured papers cannot fill both category quotas."""
 
 
 def select_papers(candidates, seen_keys, edition_date):
@@ -410,13 +388,28 @@ def select_papers(candidates, seen_keys, edition_date):
         for _ in range(quota):
             eligible = [p for p in choices if not (paper_keys(p) & used)]
             if not eligible:
-                raise RadarError(f"Not enough verified, unrecommended {category} papers for the daily quota; existing edition retained")
+                raise InsufficientPapers(f"Not enough verified, unrecommended {category} papers for the daily quota; existing edition retained")
             venue_counts = Counter(p["venue"] for p in selected)
             tag_counts = Counter(tag for p in selected for tag in p["tags"][:1])
             chosen = min(eligible, key=lambda p: (venue_counts[p["venue"]], tag_counts[p["tags"][0]], rank(p)))
             selected.append(dict(chosen))
             used.update(paper_keys(chosen))
     return selected
+
+
+def select_daily_papers(edition_date, seen):
+    try:
+        pool = collect_candidates(edition_date, seen_keys=seen)
+    except RateLimitError as exc:
+        pool = exc.candidates
+        print("OpenAlex rate limit reached; retaining verified candidates.", file=sys.stderr)
+    try:
+        return select_papers(pool, seen, edition_date)
+    except InsufficientPapers:
+        from radar_crossref import collect_crossref_candidates
+        print("Supplementing the reading list with Crossref records.", file=sys.stderr)
+        additional = collect_crossref_candidates(edition_date, seen_keys=seen)
+        return select_papers([*pool, *additional], seen, edition_date)
 
 
 def maybe_summarize(paper, *, getter=get_json):
@@ -542,8 +535,11 @@ def update(data_dir=DATA_DIR, edition_date=None, *, collector=None, summarizer=m
         print(f"Edition {edition_date} already exists; no changes.")
         return False
     seen, editions = read_archive(data_dir)
-    candidates = collector(edition_date) if collector is not None else collect_candidates(edition_date, seen_keys=seen)
-    papers = [summarizer(paper) for paper in select_papers(candidates, seen, edition_date)]
+    if collector is None:
+        selected = select_daily_papers(edition_date, seen)
+    else:
+        selected = select_papers(collector(edition_date), seen, edition_date)
+    papers = [summarizer(paper) for paper in selected]
     papers = [{k: v for k, v in paper.items() if not k.startswith("_")} for paper in papers]
     edition = {"schema_version": SCHEMA_VERSION, "date": edition_date.isoformat(),
                "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "papers": papers}

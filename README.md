@@ -52,10 +52,10 @@ python3 _tools/export_activity.py
 
 默认的摘要是**英文原摘要的两句摘录**，页面明确标记摘录。教育相关说明是阅读提示或迁移假设，不宣称跨领域论文已经验证课堂效果。首期英文导读以 `summary_method: editorial` 标记。每日检索使用 OpenAlex 的英文元数据筛选。若希望自动改写英文摘要及教育启发，可按需启用模型。在仓库 Secrets 添加 `RADAR_LLM_API_KEY`，在 Variables 设置 `RADAR_LLM_MODEL`；可选设置 `RADAR_LLM_ENDPOINT` 为兼容 OpenAI Chat Completions 的 HTTPS 完整地址（默认 `https://api.openai.com/v1/chat/completions`）。仅配置这两项才会调用付费摘要服务；其费用依所选服务计收。服务不可用或输出不合格时，自动回退到明确标记的原摘要摘录。密钥只用于后台，不写入公开 JSON。
 
-`OPENALEX_API_KEY` 是可选 Secret；无密钥的小量基础查询也可运行。脚本还会精确核实 IJAIED、JEDM、Journal of Learning Analytics、ijCSCL、Computers & Education、Computers & Education: AI 与 IEEE TLT 的期刊 source ID，逐个读取近期与历史论文；根据未推荐候选数量扩展分页，每条检索路线最多 5 页，每页最多 100 条，短页提前结束，避免只在固定的一页候选里循环。教育期刊标签按真实来源显示，不冒充同名会议。脚本缓存已发布历史，通过 OpenAlex ID、DOI、规范化原文 URL、规范化标题共同去重。同一天重试不覆盖已发布内容。只有完整的 3+2 配额通过验证后才原子写入新一期和索引；抓取失败、摘要缺失或候选不足时任务报错，读者仍看到上一期，不会发布空日期或编造论文。可在 Actions 的失败日志中检查原因后手动重试。
+`OPENALEX_API_KEY` 是可选 Secret；每次按所需类别分批查询。遇到 HTTP 429 时，本次运行停止请求 OpenAlex，并保留已核实的记录。若仍缺少当天的 3+2 配额，脚本向 Crossref 检索带有英文摘要的论文，合并后按 DOI、标题和链接去重。页面标明每篇导读所用的摘要来源。需要更多教育论文时，程序会轮流检索 IJAIED、JEDM、Journal of Learning Analytics、ijCSCL、Computers & Education、Computers & Education: AI 和 IEEE TLT，先核实期刊名称与来源 ID，再按需翻页。教育期刊标签按真实来源显示，不冒充同名会议。脚本缓存已发布历史，通过 OpenAlex ID、DOI、规范化原文 URL、规范化标题共同去重。同一天重试不覆盖已发布内容。只有完整的 3+2 配额通过验证后才原子写入新一期和索引；抓取失败、摘要缺失或候选不足时任务报错，读者仍看到上一期，不会发布空日期或编造论文。可在 Actions 的失败日志中检查原因后手动重试。
 
 ```sh
-python3 -m unittest discover -s _tools -p 'test_update_radar.py' -v
+python3 -m unittest discover -s _tools -p 'test_*radar*.py' -v
 python3 _tools/update_radar.py
 ```
 
